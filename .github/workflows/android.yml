@@ -24,6 +24,8 @@ jobs:
           PROJ_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJ_DIR"
 
+          grep -rl "gemini-2.0-flash" . | xargs -r sed -i 's/gemini-2.0-flash/gemini-3.8-flash/g'
+
           if [ ! -f "debug.keystore" ]; then
             keytool -genkeypair -v -keystore debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
