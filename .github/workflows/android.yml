@@ -20,10 +20,17 @@ jobs:
       - name: Extract zip and build APK
         run: |
           unzip -o pandu-mobile.zip -d project_src
-          PROJ_DIR=$(find project_src -name "settings.gradle.kts" -o -name "settings.gradle" -exec dirname {} \; | head -n 1)
-          [ -z "$PROJ_DIR" ] && PROJ_DIR="project_src"
-          sudo apt-get update -qq && sudo apt-get install -y -qq gradle
+          SETTINGS_FILE=$(find project_src -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1)
+          PROJ_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJ_DIR"
+
+          GRADLE_VER=$(grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?' gradle/wrapper/gradle-wrapper.properties | head -n 1 | sed 's/gradle-//')
+          [ -z "$GRADLE_VER" ] && GRADLE_VER="8.9"
+
+          curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt/gradle
+          export PATH="/opt/gradle/gradle-${GRADLE_VER}/bin:$PATH"
+
           gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
