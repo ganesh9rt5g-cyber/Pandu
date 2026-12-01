@@ -24,6 +24,13 @@ jobs:
           PROJ_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJ_DIR"
 
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
           GRADLE_VER=$(grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?' gradle/wrapper/gradle-wrapper.properties | head -n 1 | sed 's/gradle-//')
           [ -z "$GRADLE_VER" ] && GRADLE_VER="8.9"
 
