@@ -17,14 +17,41 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Extract zip and build APK
+      - name: Switch Gemini to OpenRouter and build APK
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           unzip -o pandu-mobile.zip -d project_src
           SETTINGS_FILE=$(find project_src -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1)
           PROJ_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJ_DIR"
 
-          grep -rl "gemini-2.0-flash" . | xargs -r sed -i 's/gemini-2.0-flash/gemini-3.8-flash/g'
+          python3 - << 'EOF'
+          import os, glob, re
+
+          or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+          files = glob.glob("app/src/**/*.kt", recursive=True)
+
+          for path in files:
+              with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                  text = f.read()
+              if "generativelanguage.googleapis.com" in text or "gemini" in text.lower():
+                  print("Found Gemini file:", path)
+                  new_text = re.sub(
+                      r"https://generativelanguage\.googleapis\.com[^\s\"']*",
+                      "https://openrouter.ai/api/v1/chat/completions",
+                      text,
+                  )
+                  new_text = re.sub(
+                      r"gemini-[a-zA-Z0-9.\-]+",
+                      "meta-llama/llama-3.3-70b-instruct:free",
+                      new_text,
+                  )
+                  if or_key:
+                      new_text = new_text.replace("YOUR_API_KEY", or_key)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(new_text)
+          EOF
 
           if [ ! -f "debug.keystore" ]; then
             keytool -genkeypair -v -keystore debug.keystore \
